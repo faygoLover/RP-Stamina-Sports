@@ -9,13 +9,17 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Пресс — как стратагемы в Helldivers: показана цепочка стрелок, ввести её по порядку (стрелки или WASD), пока не
  * кончилось время. Каждые 4 повтора цепочка на одну длиннее (4 → 8). Не та стрелка или не успел — ошибка, новая
- * цепочка. С каждой верной стрелкой корпус поднимается выше.
+ * цепочка. С каждой верной стрелкой корпус поднимается выше. Новичкам (0.1.15): на первых повторах времени в
+ * {@link #START_BONUS} раза больше, к {@link #BONUS_REPS}-му повтору запас плавно сходит на нет.
  */
 public class SitupGame extends Minigame {
     /** Направления: 0 — вверх, 1 — вправо, 2 — вниз, 3 — влево. */
     private int[] seq = new int[0];
     private int idx;
     private float limit, left, curl, wrong;
+    /** Запас времени на первом повторе и повтор, к которому он кончается. */
+    static final float START_BONUS = 1.6f;
+    static final int BONUS_REPS = 20;
 
     public SitupGame(SportsNet.Open p) {
         super(p);
@@ -29,8 +33,13 @@ public class SitupGame extends Minigame {
         idx = 0;
         // Время на стрелку сокращается с каждым повтором (сложность подхода растёт); всего — на треть меньше прежнего.
         float perArrow = Math.max(0.25f, 0.47f * (float) Math.pow(0.97, reps));
-        limit = (0.4f + perArrow * len) * strengthEase() * params.ease() * (tremble ? 0.8f : 1f) / Math.max(0.7f, params.ratio());
+        limit = (0.4f + perArrow * len) * bonus(reps) * strengthEase() * params.ease() * (tremble ? 0.8f : 1f) / Math.max(0.7f, params.ratio());
         left = limit;
+    }
+
+    /** Множитель времени на повтор: {@link #START_BONUS} на первом, 1 с {@link #BONUS_REPS}-го. */
+    static float bonus(int reps) {
+        return 1f + (START_BONUS - 1f) * Math.max(0f, 1f - (float) reps / BONUS_REPS);
     }
 
     private static int dir(int key) {
