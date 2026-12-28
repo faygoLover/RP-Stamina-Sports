@@ -35,7 +35,8 @@
 восстановление мышц по `RpCoreAPI.bodyRate()`, эффект «Боль в мышцах»). Обычная нагрузка RP Stamina тоже
 утомляет мышцы: `StaminaConsumeEvent` → `Muscles.ordinary`.
 
-**Прокрутка времени.** `RpTimeSkipEvent` → `RpSports.onTimeSkip`: мышцы восстанавливаются за прошедшее, во сне быстрее.
+**Прокрутка времени.** `RpTimeSkipEvent` (только `ALL`) → `RpSports.onTimeSkip`: мышцы восстанавливаются за прошедшее,
+во сне быстрее. Сон и в прокрутке (`sleeping`), и в обычном тике (`RpCoreAPI.asleep`) — настоящий, а не «лежит в кровати».
 
 **Данные игрока.** `capability/SportsData` описан для RP Core (`SportsData.register()` → `PlayerStore`): Core сам
 сохраняет, копирует при возрождении (после смерти — только рекорды, из Края — всё) и зовёт `forget` на выходе.
@@ -86,7 +87,7 @@
 ## 6. Связи
 
 - Берёт из Core: `stamina()` (трата), `body()` (можно ли нагружать, ушиб, растяжение), `nutrition()`, `weightKg`,
-  `skill`, `hasTrait`, `grantXp`, `handsFree`, `bodyRate`, `dayLengthSeconds`; события `RpTimeSkipEvent`,
+  `skill`, `hasTrait`, `grantXp`, `handsFree`, `bodyRate`, `asleep`, `dayLengthSeconds`; события `RpTimeSkipEvent`,
   `RpCharacterWipeEvent`; данные — `PlayerStore`; виджет мини-игры — элемент общего HUD.
 - Даёт в Core: ничего не регистрирует как поставщик.
 - **RP Stamina — прямая зависимость** (разрешена в `links_allow.txt`): событие `StaminaConsumeEvent`, тег

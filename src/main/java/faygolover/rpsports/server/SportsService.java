@@ -530,7 +530,7 @@ public final class SportsService {
         // Мышцы отходят по времени тела (RP Core: 1:1 при 3-часовых сутках, медленнее при длинных и при /time speed < 1);
         // время RP стоит (/time pause) — не отходят, как и раны.
         double body = bodyTime();
-        if (body > 0) Muscles.recover(sp, d, body, sp.isSleeping(), now);
+        if (body > 0) Muscles.recover(sp, d, body, RpCoreAPI.asleep(sp), now);
         // Дожигание после тренировки.
         NutritionProvider n = RpCoreAPI.nutrition();
         if (n != null && now < d.afterburnUntil) n.burnKcal(sp, SportsConfig.get(SportsConfig.AFTERBURN_KCAL));

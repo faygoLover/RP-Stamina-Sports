@@ -97,7 +97,8 @@ public class RpSports {
 
     /** Прокрутка времени (/rptime sleep|skip): мышцы восстанавливаются за прошедшие секунды, во сне — быстрее. */
     private void onTimeSkip(RpTimeSkipEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer sp)) return;
+        // Прокрутка только ран или только голода мышц не касается.
+        if (e.scope() != RpTimeSkipEvent.Scope.ALL || !(e.getEntity() instanceof ServerPlayer sp)) return;
         SportsData d = SportsData.get(sp);
         // Восстановление считается «как при 3-часовых сутках»; секунды события — по длине суток без /time speed.
         if (d != null) Muscles.recover(sp, d, e.seconds() * 10800.0 / RpCoreAPI.dayLengthSeconds(), e.sleeping(), sp.level().getGameTime());
