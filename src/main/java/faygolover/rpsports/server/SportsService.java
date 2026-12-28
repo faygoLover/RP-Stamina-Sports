@@ -161,10 +161,26 @@ public final class SportsService {
         start(sp, e, null, InteractionHand.MAIN_HAND, 0, 0);
     }
 
+    /** Является ли указанная рука правой (с учётом ведущей руки игрока — левши/правши). */
+    static boolean isRightHand(ServerPlayer sp, InteractionHand hand) {
+        boolean mainRight = sp.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+        return hand == InteractionHand.MAIN_HAND ? mainRight : !mainRight;
+    }
+
+    /** Зона мышц руки с учётом ведущей руки игрока. */
+    static Zone armZone(ServerPlayer sp, InteractionHand hand) {
+        return isRightHand(sp, hand) ? Zone.RIGHT_ARM : Zone.LEFT_ARM;
+    }
+
+    /** Стопа со стороны указанной руки (с учётом ведущей руки игрока). */
+    static ResourceLocation footPart(ServerPlayer sp, InteractionHand hand) {
+        return isRightHand(sp, hand) ? RpIds.PART_RIGHT_FOOT : RpIds.PART_LEFT_FOOT;
+    }
+
     /** Зоны упражнения (с рабочей рукой гантели). */
-    static Map<Zone, Double> zones(Session s) {
+    static Map<Zone, Double> zones(ServerPlayer sp, Session s) {
         Map<Zone, Double> m = new java.util.EnumMap<>(s.exercise.fatigue);
-        if (s.exercise == Exercise.DUMBBELL) m.put(s.workHand() == InteractionHand.MAIN_HAND ? Zone.RIGHT_ARM : Zone.LEFT_ARM, 0.2);
+        if (s.exercise == Exercise.DUMBBELL) m.put(armZone(sp, s.workHand()), 0.2);
         return m;
     }
 
@@ -177,9 +193,18 @@ public final class SportsService {
         // С модом тела: перелом, сильная боль, нет руки — нельзя.
         BodyProvider body = RpCoreAPI.body();
         Double dualKg = e == Exercise.DUMBBELL ? DUAL_OFF_KG.get(sp.getUUID()) : null;
-        Map<Zone, Double> worked = e != Exercise.DUMBBELL ? e.fatigue : dualKg != null
-                ? Map.of(Zone.RIGHT_ARM, 0.2, Zone.LEFT_ARM, 0.2)
-                : Map.of(hand == InteractionHand.MAIN_HAND ? Zone.RIGHT_ARM : Zone.LEFT_ARM, 0.2);
+        Map<Zone, Double> worked;
+        if (e == Exercise.DUMBBELL) {
+            worked = dualKg != null
+                    ? Map.of(Zone.RIGHT_ARM, 0.2, Zone.LEFT_ARM, 0.2)
+                    : Map.of(armZone(sp, hand), 0.2);
+        } else if (e == Exercise.BAG) {
+            worked = new java.util.EnumMap<>(e.fatigue);
+            worked.put(Zone.LEFT_ARM, 0.1);
+            worked.put(Zone.RIGHT_ARM, 0.1);
+        } else {
+            worked = e.fatigue;
+        }
         if (body != null) {
             for (Zone z : worked.keySet()) {
                 for (ResourceLocation part : z.parts) {
@@ -230,6 +255,8 @@ public final class SportsService {
         }
         s.started = sp.level().getGameTime();
         s.lastRep = s.started;
+        s.lastRepHand[0] = s.started;
+        s.lastRepHand[1] = s.started;
         if (!place(sp, s)) {
             sp.displayClientMessage(Component.translatable("rpsports.msg.no_room").withStyle(ChatFormatting.GRAY), true);
             return;
@@ -347,7 +374,14 @@ public final class SportsService {
                 double tempo = s.a;
                 double perSecond = tempo < 0.45 ? SportsConfig.get(SportsConfig.TREAD_WALK)
                         : tempo < 0.8 ? SportsConfig.get(SportsConfig.TREAD_RUN) : SportsConfig.get(SportsConfig.TREAD_SPRINT);
-                stamina.spend(sp, (float) (perSecond / 20 * s.armorMult(SportsConfig.get(SportsConfig.ARMOR_PENALTY))), source(Exercise.TREADMILL));
+                float cost = (float) (perSecond / 20 * s.armorMult(SportsConfig.get(SportsConfig.ARMOR_PENALTY)));
+                if (cost > 0f) {
+                    float before = stamina.stamina(sp);
+                    stamina.spend(sp, cost, source(Exercise.TREADMILL));
+                    if (stamina.stamina(sp) < before || RpCoreAPI.bodyForbids(sp, "stamina")) {
+                        s.treadmillRunTicks++;
+                    }
+                }
             }
         }
         if (s.anchor == null) return;
@@ -363,13 +397,32 @@ public final class SportsService {
         SportsData d = SportsData.get(sp);
         if (s == null || d == null || s.failed) return;
         long now = sp.level().getGameTime();
-        // Груша: удары идут нотами (иногда «двойкой») — между ударами не меньше 3 тиков.
-        double minTicks = s.exercise == Exercise.BAG ? 3
-                : s.exercise.repSeconds * 20 * (s.exercise == Exercise.TREADMILL ? 0.8 : 0.35);
+        boolean squatFell = !success && s.exercise == Exercise.SQUAT && extra == SQUAT_FELL;
+        double minTicks;
+        if (squatFell) {
+            minTicks = 0;
+        } else if (!success && s.exercise == Exercise.TREADMILL) {
+            minTicks = 10;
+        } else {
+            // Груша: удары идут нотами (иногда «двойкой») — между ударами не меньше 3 тиков.
+            minTicks = switch (s.exercise) {
+                case BAG -> 3;
+                case SITUP -> 12;
+                case PUSHUP -> 18;
+                case BENCH -> 25;
+                case TREADMILL -> s.exercise.repSeconds * 20 * 0.8;
+                default -> s.exercise.repSeconds * 20 * 0.35;
+            };
+        }
         // Две гантели: у каждой руки свой счёт (extra: 0 — основная, 1 — вторая).
         int handIdx = s.dual && extra == 1 ? 1 : 0;
         long last = s.dual ? s.lastRepHand[handIdx] : s.lastRep;
         if (now - last < minTicks) return; // слишком часто — не считаем (макросы)
+        if (s.exercise == Exercise.TREADMILL && success) {
+            double needed = s.exercise.repSeconds * 20 * 0.7;
+            if (s.treadmillRunTicks < needed) return;
+            s.treadmillRunTicks = 0;
+        }
         s.lastRep = now;
         s.lastRepHand[handIdx] = now;
         if (s.dual) s.lastHand = handIdx == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
@@ -386,7 +439,7 @@ public final class SportsService {
         if (stamina != null && cost > 0) s.pendingStamina += cost;
 
         // Усталость зон.
-        Map<Zone, Double> zones = zones(s);
+        Map<Zone, Double> zones = zones(sp, s);
         if (s.exercise == Exercise.BAG) zones.put(extra == 0 ? Zone.LEFT_ARM : Zone.RIGHT_ARM, 0.1);
         double fat = cfg.fatigue().get() * SportsConfig.fitnessFatigue(s.fitness) * armor
                 * (s.exercise.weighted() ? Math.max(0.3, ratio) : 1) * (success ? 1 : SportsConfig.get(SportsConfig.ERROR_FATIGUE));
@@ -447,18 +500,23 @@ public final class SportsService {
             BadEvents.trigger(sp, s, d);
             return;
         }
-        SportsNet.send(sp, new SportsNet.Status((float) trembleLevel(s, d, frac), false, s.reps));
+        SportsNet.send(sp, new SportsNet.Status((float) trembleLevel(sp, s, d, frac), false, s.reps));
     }
 
     /**
      * Сила дрожи 0…1: появляется, как только устал (выносливость ниже порога или зона ниже «Усталости»), и плавно
      * растёт; 1 — только когда выжат совсем (выносливость на нуле).
      */
-    static double trembleLevel(Session s, SportsData d, double frac) {
+    static double trembleLevel(ServerPlayer sp, Session s, SportsData d, double frac) {
         double t = SportsConfig.get(SportsConfig.TREMBLE_STAMINA);
         double level = frac < t ? (t - frac) / t : 0;
         double tired = SportsConfig.get(SportsConfig.FATIGUE_STAGE);
-        for (Zone z : zones(s).keySet()) {
+        Map<Zone, Double> checkZones = zones(sp, s);
+        if (s.exercise == Exercise.BAG) {
+            checkZones.put(Zone.LEFT_ARM, 0.1);
+            checkZones.put(Zone.RIGHT_ARM, 0.1);
+        }
+        for (Zone z : checkZones.keySet()) {
             double str = d.strength[z.ordinal()];
             if (str < tired) level = Math.max(level, 0.15 + 0.5 * (tired - str) / tired);
         }
@@ -466,6 +524,7 @@ public final class SportsService {
     }
 
     public static void onProgress(ServerPlayer sp, float a, float b) {
+        if (!Float.isFinite(a) || !Float.isFinite(b)) return;
         Session s = SESSIONS.get(sp.getUUID());
         if (s == null) return;
         s.a = Math.max(0, Math.min(2, a));
@@ -478,7 +537,15 @@ public final class SportsService {
 
     // ------------------------------------------------------------------ конец
 
+    /** Запрос ручной остановки от клиента (Ctrl): пока активно плохое событие, прервать нельзя. */
+    public static void requestStop(ServerPlayer sp) {
+        Session s = SESSIONS.get(sp.getUUID());
+        if (s == null || s.failed) return;
+        stop(sp, null);
+    }
+
     public static void stop(ServerPlayer sp, @Nullable String reason) {
+        BadEvents.clear(sp.getUUID());
         Session s = SESSIONS.remove(sp.getUUID());
         if (s == null) return;
         StaminaProvider st = RpCoreAPI.stamina();
@@ -533,7 +600,7 @@ public final class SportsService {
         if (body > 0) Muscles.recover(sp, d, body, RpCoreAPI.asleep(sp), now);
         // Дожигание после тренировки.
         NutritionProvider n = RpCoreAPI.nutrition();
-        if (n != null && now < d.afterburnUntil) n.burnKcal(sp, SportsConfig.get(SportsConfig.AFTERBURN_KCAL));
+        if (n != null && body > 0 && now < d.afterburnUntil) n.burnKcal(sp, SportsConfig.get(SportsConfig.AFTERBURN_KCAL) * body);
     }
 
     private static void sessionTick(ServerPlayer sp, Session s, SportsData d, long now) {
@@ -572,7 +639,16 @@ public final class SportsService {
 
     /** Выход игрока, смена измерения, смерть — упражнение кончается. */
     public static void forget(ServerPlayer sp) {
+        BadEvents.clear(sp.getUUID());
         stop(sp, null);
+    }
+
+    /** Остановка сервера: очистить все активные сессии и временные таблицы. */
+    public static void clearAll() {
+        SESSIONS.clear();
+        PROGRAMS.clear();
+        DUAL_OFF_KG.clear();
+        BadEvents.clearAll();
     }
 
     /** Эффект «Боль в мышцах» без мода тела — видимый (значок). */

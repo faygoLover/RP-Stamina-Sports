@@ -37,6 +37,14 @@ final class BadEvents {
     /** Время события: для «застрял под штангой» и «сел на пол» — когда кончить упражнение. */
     private static final java.util.Map<java.util.UUID, Long> UNTIL = new java.util.HashMap<>();
 
+    static void clear(java.util.UUID id) {
+        UNTIL.remove(id);
+    }
+
+    static void clearAll() {
+        UNTIL.clear();
+    }
+
     static void trigger(ServerPlayer sp, Session s, SportsData d) {
         long now = sp.level().getGameTime();
         double body = SportsService.bodyKg(sp);
@@ -57,13 +65,12 @@ final class BadEvents {
                 Muscles.fatigue(sp, d, Zone.RIGHT_ARM, 40, now);
                 sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 3, false, false, false));
                 say(sp, "rpsports.bad.bench");
-                UNTIL.put(sp.getUUID(), now + 80);
+                if (SportsService.session(sp) != null) UNTIL.put(sp.getUUID(), now + 80);
             }
             case DUMBBELL -> {
                 InteractionHand h = s.workHand();
-                boolean right = h == InteractionHand.MAIN_HAND;
-                double kg = s.dual && !right ? s.weightKg2 : s.weightKg;
-                bruise(sp, right ? RpIds.PART_RIGHT_FOOT : RpIds.PART_LEFT_FOOT, kg / 25.0, (float) (1 + kg / 8.0));
+                double kg = s.dual && h == InteractionHand.OFF_HAND ? s.weightKg2 : s.weightKg;
+                bruise(sp, SportsService.footPart(sp, h), kg / 25.0, (float) (1 + kg / 8.0));
                 ItemStack st = sp.getItemInHand(h);
                 if (!st.isEmpty()) {
                     sp.drop(st.copy(), true, false);
@@ -104,7 +111,7 @@ final class BadEvents {
                 Muscles.fatigue(sp, d, Zone.LEGS, 30, now);
                 sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 4, false, false, false));
                 say(sp, "rpsports.bad.squat");
-                UNTIL.put(sp.getUUID(), now + 100);
+                if (SportsService.session(sp) != null) UNTIL.put(sp.getUUID(), now + 100);
             }
             case SITUP -> {
                 BodyProvider b = RpCoreAPI.body();

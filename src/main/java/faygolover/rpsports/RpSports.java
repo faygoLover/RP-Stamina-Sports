@@ -57,6 +57,7 @@ public class RpSports {
         bus.addListener(this::onDimension);
         bus.addListener(this::onStaminaSpent);
         bus.addListener(this::onTimeSkip);
+        bus.addListener(this::onServerStopping);
         bus.addListener(this::registerCommands);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> faygolover.rpsports.client.ClientSetup.init(modBus));
     }
@@ -100,8 +101,16 @@ public class RpSports {
         // Прокрутка только ран или только голода мышц не касается.
         if (e.scope() != RpTimeSkipEvent.Scope.ALL || !(e.getEntity() instanceof ServerPlayer sp)) return;
         SportsData d = SportsData.get(sp);
+        if (d == null) return;
+        long now = sp.level().getGameTime();
+        long skippedTicks = Math.max(0L, Math.round(e.seconds() * 20.0));
+        if (d.afterburnUntil > now) d.afterburnUntil = Math.max(now, d.afterburnUntil - skippedTicks);
         // Восстановление считается «как при 3-часовых сутках»; секунды события — по длине суток без /time speed.
-        if (d != null) Muscles.recover(sp, d, e.seconds() * 10800.0 / RpCoreAPI.dayLengthSeconds(), e.sleeping(), sp.level().getGameTime());
+        Muscles.recover(sp, d, e.seconds() * 10800.0 / Math.max(1.0, RpCoreAPI.dayLengthSeconds()), e.sleeping(), now);
+    }
+
+    private void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent e) {
+        SportsService.clearAll();
     }
 
     private void registerCommands(RegisterCommandsEvent e) {

@@ -15,7 +15,7 @@ public final class ExerciseSelector {
     private ExerciseSelector() {}
 
     private static final Exercise[] OPTIONS = {Exercise.PUSHUP, Exercise.SQUAT, Exercise.SITUP};
-    private static boolean open;
+    static boolean open;
 
     public static void toggle() {
         if (ClientSession.active()) return;

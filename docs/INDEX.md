@@ -4,31 +4,31 @@
 **Руками не править**: пересоздаётся скриптом. Смысл, потоки работы и рецепты — в `docs/MAP.md`.
 Разбор по шаблонам, без компиляции: необычно оформленная регистрация может отсутствовать в списках.
 
-Всего: 46 файлов, 5548 строк Java.
+Всего: 46 файлов, 5644 строк Java.
 
 ## 1. Пакеты
 
 | Пакет | Файлов | Строк |
 |---|---:|---:|
-| `faygolover.rpsports` | 2 | 292 |
+| `faygolover.rpsports` | 2 | 301 |
 | `faygolover.rpsports.block` | 6 | 522 |
 | `faygolover.rpsports.capability` | 1 | 126 |
-| `faygolover.rpsports.client` | 11 | 1284 |
+| `faygolover.rpsports.client` | 11 | 1285 |
 | `faygolover.rpsports.client.games` | 10 | 1326 |
 | `faygolover.rpsports.core` | 2 | 111 |
 | `faygolover.rpsports.entity` | 1 | 59 |
 | `faygolover.rpsports.gametest` | 1 | 207 |
 | `faygolover.rpsports.item` | 2 | 89 |
-| `faygolover.rpsports.menu` | 1 | 96 |
+| `faygolover.rpsports.menu` | 1 | 97 |
 | `faygolover.rpsports.mixin` | 2 | 48 |
 | `faygolover.rpsports.network` | 1 | 152 |
 | `faygolover.rpsports.registry` | 1 | 143 |
-| `faygolover.rpsports.server` | 5 | 1093 |
+| `faygolover.rpsports.server` | 5 | 1178 |
 
 ## 2. Классы
 
 ### `faygolover.rpsports`
-- `RpSports`, 151 — RP Stamina — Sports addon: тренажёры и упражнения без снаряда с мини-играми, усталость мышц по зонам, рост Силы и Телосложения (дизайн — docs/00–09).
+- `RpSports`, 160 — RP Stamina — Sports addon: тренажёры и упражнения без снаряда с мини-играми, усталость мышц по зонам, рост Силы и Телосложения (дизайн — docs/00–09).
 - `SportsConfig`, 141 — Настройки сервера: /serverconfig/rpsports-server.toml.
 
 ### `faygolover.rpsports.block`
@@ -47,7 +47,7 @@
 - `BenchScreen`, 45 — Окно блинов скамьи на текстуре сундука: два ряда по 6 ячеек (лево / право), справа — подписи, в заголовке — вес.
 - `CameraControl`, 94 — Камера на время упражнения (docs/00): вид от 3-го лица спереди (штанга, турник) или сбоку (остальное), гантели — без изменений.
 - `ClientSession`, 145 — Своё упражнение на клиенте: мини-игра, клавиши с абсолютным приоритетом (E, R, T, F, у приседаний A и D, у груши и дорожки ЛКМ и ПКМ), Ctrl — закончить, камера и поза.
-- `ClientSetup`, 113 — Клиент: виджет мини-игры в общем HUD, клавиша «Упражнения», мышь у груши и дорожки, камера и позы каждый кадр.
+- `ClientSetup`, 114 — Клиент: виджет мини-игры в общем HUD, клавиша «Упражнения», мышь у груши и дорожки, камера и позы каждый кадр.
 - `ExerciseAnimation`, 326 — Поза игрока на тренировке через player-animation-lib: не записанная анимация, а поза из состояния мини-игры (docs/00 «Анимации»): насколько заполнена шкала, настолько поднята штанга.
 - `ExerciseAnimations`, 80 — Позы на тренировке у всех игроков рядом.
 - `ExerciseSelector`, 51 — Маленький выбор упражнений без снаряда у прицела (клавиша «Упражнения»): 1 — отжимания, 2 — приседания, 3 — пресс.
@@ -82,7 +82,7 @@
 - `PlateItem`, 46 — Блин для штанги: вешается парой на скамью.
 
 ### `faygolover.rpsports.menu`
-- `BenchMenu`, 96 — Окно блинов скамьи: верхний ряд — левая сторона грифа, нижний — правая (от середины к краю), по одному блину в ячейке.
+- `BenchMenu`, 97 — Окно блинов скамьи: верхний ряд — левая сторона грифа, нижний — правая (от середины к краю), по одному блину в ячейке.
 
 ### `faygolover.rpsports.mixin`
 - `CameraMixin`, 25 — Камера на тренировке вращается вокруг персонажа мышью (CameraControl): подменяем углы первого setRotation в Camera.setup, дальше игра сама отодвигает камеру назад (и разворачивает для вида спереди).
@@ -95,11 +95,11 @@
 - `SportsRegistry`, 143 — Блоки (тренажёры), предметы (гантели, блины), сиденье, эффект «Боль в мышцах», вкладка творческого режима.
 
 ### `faygolover.rpsports.server`
-- `BadEvents`, 130 — Плохие события, когда тренировался до нуля выносливости (docs/00): гантель на ногу, штанга придавила (если нет страхующего), сорвался с турника, лента выкинула, груша по голове, носом в пол, ноги подкосились, свело живот.
+- `BadEvents`, 137 — Плохие события, когда тренировался до нуля выносливости (docs/00): гантель на ногу, штанга придавила (если нет страхующего), сорвался с турника, лента выкинула, груша по голове, носом в пол, ноги подкосились, свело живот.
 - `Muscles`, 170 — Силы зон мышц: усталость, стадии, перегрузка, восстановление (docs/00 «Силы зоны»).
 - `Records`, 106 — Рекорды (docs/00 п.
-- `Session`, 73 — Идущее упражнение игрока (только сервер, не сохраняется).
-- `SportsService`, 614 — Тренировки на сервере (RP Stamina Sports docs/00): начать — ПКМ по тренажёру, ПКМ гантелью, клавиша «Упражнения»; закончить — Ctrl, отойти, слезть; повтор: выносливость (RP Stamina), усталость зон, опыт Силы и Телосложения за кажд…
+- `Session`, 75 — Идущее упражнение игрока (только сервер, не сохраняется).
+- `SportsService`, 690 — Тренировки на сервере (RP Stamina Sports docs/00): начать — ПКМ по тренажёру, ПКМ гантелью, клавиша «Упражнения»; закончить — Ctrl, отойти, слезть; повтор: выносливость (RP Stamina), усталость зон, опыт Силы и Телосложения за кажд…
 
 Классов без описания: 0 из 46.
 
@@ -124,6 +124,7 @@
 | `TickEvent.RenderTickEvent` | `ClientSetup.onRenderTick` |
 | `faygolover.rpcore.api.event.RpCharacterWipeEvent` | `RpSports.onWipe` |
 | `net.minecraftforge.client.event.MovementInputUpdateEvent` | `ClientSetup.onMovement` |
+| `net.minecraftforge.event.server.ServerStoppingEvent` | `RpSports.onServerStopping` |
 
 ## 4. Сеть
 
@@ -154,7 +155,7 @@
 
 ## 8. Что берёт из RP Core и что ему даёт
 
-Методы `RpCoreAPI` (сколько вызовов): `asleep` 1, `body` 6, `bodyRate` 1, `dayLengthSeconds` 1, `grantXp` 3, `handsFree` 1, `hasTrait` 8, `nutrition` 2, `registerCommand` 3, `registerModule` 1, `reportCompat` 2, `skill` 1, `stamina` 5, `weightKg` 1.
+Методы `RpCoreAPI` (сколько вызовов): `asleep` 1, `body` 6, `bodyForbids` 1, `bodyRate` 1, `dayLengthSeconds` 1, `grantXp` 3, `handsFree` 1, `hasTrait` 8, `nutrition` 2, `registerCommand` 3, `registerModule` 1, `reportCompat` 2, `skill` 1, `stamina` 5, `weightKg` 1.
 
 События Core: `RpCharacterWipeEvent`, `RpTimeSkipEvent`.
 

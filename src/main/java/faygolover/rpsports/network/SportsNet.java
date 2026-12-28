@@ -139,7 +139,7 @@ public final class SportsNet {
     public record StopRequest() {
         static void encode(StopRequest p, FriendlyByteBuf b) {}
         static StopRequest decode(FriendlyByteBuf b) { return new StopRequest(); }
-        static void handle(StopRequest p, Supplier<NetworkEvent.Context> c) { server(c, sp -> SportsService.stop(sp, null)); }
+        static void handle(StopRequest p, Supplier<NetworkEvent.Context> c) { server(c, SportsService::requestStop); }
     }
 
     /** Сервер → клиент: упражнение окончено (причина — ключ перевода или пусто). */

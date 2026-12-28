@@ -108,5 +108,6 @@ public final class ClientSetup {
 
     private static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
         ClientSession.stopped("");
+        ExerciseSelector.open = false;
     }
 }

@@ -90,6 +90,7 @@ public class BenchMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!player.level().isClientSide && faygolover.rpsports.server.SportsService.benchBusy(player.level(), pos)) return false;
         return plates.stillValid(player) && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
     }
 }
